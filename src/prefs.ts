@@ -37,7 +37,12 @@ export default class Preferences extends ExtensionPreferences {
       outputs.add(this.createDeviceRow(device, true, settings!, "output"));
     });
     hiddenOutputDevices.forEach((device) => {
-      outputs.add(this.createDeviceRow(device, false, settings!, "output"));
+      outputs.add(
+        this.createDeviceRow(device, false, settings!, "output", {
+          group: outputs,
+          isMissing: !allOutputDevices.includes(device),
+        })
+      );
     });
 
     return page;
@@ -67,7 +72,12 @@ export default class Preferences extends ExtensionPreferences {
       inputs.add(this.createDeviceRow(device, true, settings!, "input"));
     });
     hiddenInputDevices.forEach((device) => {
-      inputs.add(this.createDeviceRow(device, false, settings!, "input"));
+      inputs.add(
+        this.createDeviceRow(device, false, settings!, "input", {
+          group: inputs,
+          isMissing: !allInputDevices.includes(device),
+        })
+      );
     });
 
     return page;
@@ -77,9 +87,28 @@ export default class Preferences extends ExtensionPreferences {
     displayName: DisplayName,
     active: boolean,
     settings: SettingsUtils,
-    type: DeviceType
+    type: DeviceType,
+    missingDevice?: { group: Adw.PreferencesGroup; isMissing: boolean }
   ): Adw.ActionRow {
     const row = new Adw.ActionRow({ title: displayName });
+
+    if (missingDevice?.isMissing) {
+      row.subtitle = "Device not currently available";
+
+      const removeButton = new Gtk.Button({
+        icon_name: "user-trash-symbolic",
+        tooltip_text: "Remove from the list",
+        valign: Gtk.Align.CENTER,
+        css_classes: ["flat"],
+      });
+
+      removeButton.connect("clicked", () => {
+        settings.removeFromExcludedDeviceNames(displayName, type);
+        missingDevice.group.remove(row);
+      });
+
+      row.add_suffix(removeButton);
+    }
 
     const toggle = new Gtk.Switch({
       active,
